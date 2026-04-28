@@ -6,11 +6,17 @@ export default function Home() {
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <section className="px-6 py-20 md:py-28 text-center bg-gradient-to-br from-slate-900 to-slate-700 text-white">
         <h1 className="text-4xl md:text-6xl font-bold mb-6">看板AI</h1>
-        <p className="text-base md:text-xl opacity-90 max-w-2xl mx-auto">
+        <p className="text-base md:text-xl opacity-90 max-w-2xl mx-auto mb-10">
           お店の名前と口コミから、3分でランディングページが完成。
           <br />
           中小事業者のための、無料LPジェネレーター。
         </p>
+        <Link
+          href="/create"
+          className="inline-block px-8 py-4 bg-white text-slate-900 font-bold rounded-full shadow-lg hover:scale-105 transition"
+        >
+          いますぐ作ってみる
+        </Link>
       </section>
 
       <section className="px-6 py-16 md:py-20">
