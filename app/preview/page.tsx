@@ -1,17 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import LandingPage from "@/components/LandingPage";
 import type { Preset } from "@/lib/presets/types";
+import { decodePreset, encodePreset } from "@/lib/share-url";
 
-export default function PreviewPage() {
+function PreviewInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [preset, setPreset] = useState<Preset | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [showToolbar, setShowToolbar] = useState(true);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
 
   useEffect(() => {
+    const encoded = searchParams.get("p");
+    if (encoded) {
+      const decoded = decodePreset(encoded);
+      if (decoded) {
+        setPreset(decoded);
+        return;
+      }
+    }
     const raw = sessionStorage.getItem("kanban-ai:preset");
     if (!raw) {
       setNotFound(true);
@@ -22,7 +33,7 @@ export default function PreviewPage() {
     } catch {
       setNotFound(true);
     }
-  }, []);
+  }, [searchParams]);
 
   if (notFound) {
     return (
@@ -49,6 +60,40 @@ export default function PreviewPage() {
     );
   }
 
+  async function handleCopyUrl() {
+    if (!preset) return;
+    const encoded = encodePreset(preset);
+    const url = `${window.location.origin}/preview?p=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyState("copied");
+      setTimeout(() => setCopyState("idle"), 2000);
+    } catch {
+      setCopyState("error");
+      setTimeout(() => setCopyState("idle"), 2000);
+    }
+  }
+
+  async function handleRegenerate() {
+    const raw = sessionStorage.getItem("kanban-ai:input");
+    if (!raw) return;
+    const input = JSON.parse(raw);
+    setPreset(null);
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      sessionStorage.setItem("kanban-ai:preset", JSON.stringify(data.preset));
+      setPreset(data.preset);
+    }
+  }
+
+  const hasInput =
+    typeof window !== "undefined" && !!sessionStorage.getItem("kanban-ai:input");
+
   return (
     <>
       {showToolbar && (
@@ -57,34 +102,33 @@ export default function PreviewPage() {
             <span className="font-bold">プレビュー：</span>
             {preset.industryLabel}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <button
-              onClick={() => router.push("/create")}
-              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded text-sm"
+              onClick={handleCopyUrl}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded text-sm font-bold"
             >
-              編集に戻る
+              {copyState === "copied"
+                ? "✓ コピーしました"
+                : copyState === "error"
+                  ? "コピー失敗"
+                  : "共有URLをコピー"}
             </button>
-            <button
-              onClick={async () => {
-                const raw = sessionStorage.getItem("kanban-ai:input");
-                if (!raw) return;
-                const input = JSON.parse(raw);
-                setPreset(null);
-                const res = await fetch("/api/generate", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify(input),
-                });
-                const data = await res.json();
-                if (res.ok) {
-                  sessionStorage.setItem("kanban-ai:preset", JSON.stringify(data.preset));
-                  setPreset(data.preset);
-                }
-              }}
-              className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded text-sm"
-            >
-              再生成
-            </button>
+            {hasInput && (
+              <>
+                <button
+                  onClick={() => router.push("/create")}
+                  className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded text-sm"
+                >
+                  編集に戻る
+                </button>
+                <button
+                  onClick={handleRegenerate}
+                  className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded text-sm"
+                >
+                  再生成
+                </button>
+              </>
+            )}
             <button
               onClick={() => setShowToolbar(false)}
               className="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded text-sm"
@@ -96,5 +140,13 @@ export default function PreviewPage() {
       )}
       <LandingPage preset={preset} />
     </>
+  );
+}
+
+export default function PreviewPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen flex items-center justify-center"><p className="text-slate-500">読み込み中...</p></main>}>
+      <PreviewInner />
+    </Suspense>
   );
 }
