@@ -79,8 +79,8 @@ export default function AboutPage() {
               GitHubからコードをforkして、自分のサーバーにデプロイすれば、
               業種プリセットを増やしたり、デザインを変えたりすることができます。
               <br />
-              <a href="https://github.com/" className="text-slate-900 underline">
-                GitHubリポジトリ（公開予定）
+              <a href="https://github.com/harunayonezawa2026/kanban-ai" className="text-slate-900 underline">
+                GitHubリポジトリ
               </a>
             </p>
           </Section>

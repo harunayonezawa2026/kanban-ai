@@ -14,7 +14,7 @@
 
 ## ライブデモ
 
-`https://kanban-ai.vercel.app`（デプロイ後に更新）
+[https://kanban-ai-dun.vercel.app](https://kanban-ai-dun.vercel.app)
 
 ## 使い方（非エンジニア向け）
 
@@ -41,7 +41,7 @@
 ### インストール
 
 ```bash
-git clone https://github.com/your-account/kanban-ai.git
+git clone https://github.com/harunayonezawa2026/kanban-ai.git
 cd kanban-ai
 npm install
 ```
