@@ -32,6 +32,9 @@ export default function Home() {
             使い方を見る
           </Link>
         </div>
+        <p className="mt-6 text-xs text-white/60">
+          先着50名 無料配布 / 受付終了後はGitHubからセルフホスト可
+        </p>
       </section>
 
       <section className="px-6 py-16 md:py-20">

@@ -1,5 +1,6 @@
 import { generatePreset, type GenerateInput } from "@/lib/generate-preset";
 import { industryKeys } from "@/lib/presets";
+import { isLimitReached, increment } from "@/lib/counter";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,17 @@ function isValidInput(body: unknown): body is GenerateInput {
 }
 
 export async function POST(request: Request) {
+  if (await isLimitReached()) {
+    return Response.json(
+      {
+        error: "受付終了",
+        closed: true,
+        message: "看板AI は50名分の無料配布が終了しました。GitHubで自分専用にデプロイしてご利用いただけます。",
+      },
+      { status: 503 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -39,6 +51,11 @@ export async function POST(request: Request) {
 
   try {
     const preset = await generatePreset(body);
+    try {
+      await increment();
+    } catch (e) {
+      console.error("[generate] counter increment failed (non-fatal):", e);
+    }
     return Response.json({ preset });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);

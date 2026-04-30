@@ -35,6 +35,13 @@ export default function CreatePage() {
           hours,
         }),
       });
+      if (res.status === 503) {
+        const data = await res.json().catch(() => ({}));
+        if (data?.closed) {
+          router.replace("/closed");
+          return;
+        }
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       sessionStorage.setItem("kanban-ai:preset", JSON.stringify(data.preset));
